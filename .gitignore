@@ -1,0 +1,11 @@
+node_modules/
+.env
+*.env
+!.env.example
+uploads_private/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+zap-report*
+burp-artifacts/
