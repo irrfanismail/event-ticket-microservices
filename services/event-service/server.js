@@ -121,6 +121,38 @@ app.post("/api/events", requireAuth, upload.single("banner"), async (req, res) =
   return res.status(201).json(event);
 });
 
+app.delete("/api/events/:id", requireAuth, async (req, res) => {
+  const eventId = Number(req.params.id);
+  const index = events.findIndex((e) => e.id === eventId);
+
+  if (index === -1) {
+    return res.status(404).json({ error: "Event not found" });
+  }
+
+  const event = events[index];
+
+  // Ownership / IDOR check
+  if (event.ownerId !== req.user.userId) {
+    return res.status(403).json({ error: "Forbidden: you do not own this event" });
+  }
+
+  // Remove banner file if it exists
+  if (event.bannerFile) {
+    const filePath = path.join(UPLOAD_DIR, event.bannerFile);
+    fs.unlink(filePath, () => {});
+  }
+
+  events.splice(index, 1);
+
+  await sendAuditEvent({
+    action: "EVENT_DELETED",
+    actorId: req.user.userId,
+    status: "SUCCESS"
+  });
+
+  return res.json({ message: "Event deleted", id: eventId });
+});
+
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError || err?.message?.includes("PNG")) {
     return res.status(400).json({ error: err.message });
